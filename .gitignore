@@ -48,4 +48,5 @@ Thumbs.db
 *.sql
 *.dump
 
-
+# Track Flyway migration source files (not database dumps).
+!src/main/resources/db/migration/*.sql

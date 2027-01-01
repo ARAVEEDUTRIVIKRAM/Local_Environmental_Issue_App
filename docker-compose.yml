@@ -1,20 +1,18 @@
-version: "3.8"
 services:
-
   postgres:
     image: postgres:15
     container_name: env-postgres
     environment:
       POSTGRES_DB: issue_reporter
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 9392Vikram
-      TZ: "Asia/Kolkata"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment}
+      TZ: Asia/Kolkata
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d issue_reporter"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -30,11 +28,12 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/issue_reporter
       SPRING_DATASOURCE_USERNAME: postgres
-      SPRING_DATASOURCE_PASSWORD: 9392Vikram
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in a private environment}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
       SPRING_PROFILES_ACTIVE: prod
-      APP_JWT_SECRET: RIusg1V5eRlvDWyLQ38Q1iZGoMEEntdd55DkRSXrWjc=
+      APP_JWT_SECRET: ${APP_JWT_SECRET:?Set APP_JWT_SECRET in a private environment}
       APP_JWT_EXPIRATION_MS: 86400000
+      APP_DEMO_ENABLED: "false"
       JAVA_OPTS: "-Duser.timezone=Asia/Kolkata -Xms256m -Xmx512m"
     volumes:
       - ./uploads:/app/uploads

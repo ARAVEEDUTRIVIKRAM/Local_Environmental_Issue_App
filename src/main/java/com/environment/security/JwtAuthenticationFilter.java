@@ -1,66 +1,51 @@
 package com.environment.security;
 
 import com.environment.service.CustomUserDetailsService;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        // 🔥 Do NOT run JWT filter on login or register
-        return request.getServletPath().startsWith("/api/auth");
+        String path = request.getServletPath();
+        return "/api/auth/login".equals(path) || "/api/auth/register".equals(path);
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
-            throws IOException, jakarta.servlet.ServletException {
-
-        final String authHeader = req.getHeader("Authorization");
-
-        String token = null;
-
-        if (authHeader != null && authHeader.startsWith("Bearer ")) {
-            token = authHeader.substring(7);
-        }
-
-        // If no token → skip
-        if (token == null) {
-            chain.doFilter(req, res);
-            return;
-        }
-
-        // Validate token
-        String username = jwtUtil.getUsernameFromToken(token);
-
-        if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-            UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-            if (jwtUtil.validateToken(token)) {
-                UsernamePasswordAuthenticationToken auth =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities()
-                        );
-
-                SecurityContextHolder.getContext().setAuthentication(auth);
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                    FilterChain chain) throws IOException, ServletException {
+        String header = request.getHeader("Authorization");
+        if (header != null && header.startsWith("Bearer ")
+                && SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
+                // Parsing verifies signature and expiry before the user is loaded.
+                String username = jwtUtil.getUsernameFromToken(header.substring(7));
+                if (username != null) {
+                    UserDetails user = userDetailsService.loadUserByUsername(username);
+                    SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities()));
+                }
+            } catch (JwtException | IllegalArgumentException | UsernameNotFoundException exception) {
+                // Invalid/expired token is treated as unauthenticated, not a server error.
+                SecurityContextHolder.clearContext();
             }
         }
-
-        chain.doFilter(req, res);
+        chain.doFilter(request, response);
     }
 }
