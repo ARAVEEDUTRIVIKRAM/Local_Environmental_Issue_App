@@ -1,28 +1,30 @@
-import React from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+import React, { useEffect, useMemo } from "react";
+import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
+import { issueCoordinates, label } from "../utils/issues";
 import "leaflet/dist/leaflet.css";
 
-// small neon marker
-const neonIcon = new L.DivIcon({
-  html: `<div style="width:14px;height:14px;border-radius:50%;background:linear-gradient(90deg,#00e5ff,#8a2be2);box-shadow:0 0 12px rgba(138,43,226,0.3);"></div>`
+const icon = new L.DivIcon({
+  html: '<div style="width:14px;height:14px;border-radius:50%;background:#00e5ff;border:2px solid #333"></div>',
+  className: "", iconSize: [14, 14]
 });
-
-export default function MapPreview({ issues = [], center = [12.97,77.59], zoom = 12 }) {
-  return (
-    <MapContainer center={center} zoom={zoom} style={{ height: 400, borderRadius: 8 }}>
-      <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-      {issues.map(i => {
-        if (!i.lat || !i.lng) return null;
-        return (
-          <Marker key={i.id} position={[i.lat, i.lng]} icon={neonIcon}>
-            <Popup>
-              <strong>{i.title}</strong><br/>
-              {i.description?.slice(0, 140)}
-            </Popup>
-          </Marker>
-        );
-      })}
-    </MapContainer>
-  );
+function FitMarkers({ points }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length) map.fitBounds(points, { padding: [25, 25], maxZoom: 14 });
+  }, [map, points]);
+  return null;
+}
+export default function MapPreview({ issues = [] }) {
+  const markers = useMemo(() => issues.map(issue => ({ issue, coordinates: issueCoordinates(issue) }))
+    .filter(item => item.coordinates), [issues]);
+  const points = useMemo(() => markers.map(m => m.coordinates), [markers]);
+  if (!points.length) return <p className="muted">No mapped issues on this page.</p>;
+  return <MapContainer center={points[0]} zoom={12} style={{ height: 380, borderRadius: 8 }}>
+    <TileLayer attribution="&copy; OpenStreetMap contributors" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+    <FitMarkers points={points} />
+    {markers.map(({ issue, coordinates }) => <Marker key={issue.id} position={coordinates} icon={icon}>
+      <Popup><strong>{issue.title}</strong><br />{label(issue.status)}</Popup>
+    </Marker>)}
+  </MapContainer>;
 }

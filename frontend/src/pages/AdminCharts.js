@@ -14,7 +14,7 @@ export default function AdminCharts() {
   const [issues, setIssues] = useState([]);
 
   useEffect(() => {
-    axios.get("/issues")
+    axios.get("/api/admin/issues")
       .then(r => setIssues(r.data || []))
       .catch(e => console.error("Chart load failed", e));
   }, []);
@@ -30,10 +30,11 @@ export default function AdminCharts() {
   const timeline = () => {
     const map = {};
     issues.forEach(i => {
-      const m = new Date(i.createdAt).toLocaleString("default", { month: "short" });
+      if (!i.createdAt) return;
+      const m = new Date(i.createdAt).toISOString().slice(0, 7);
       map[m] = (map[m] || 0) + 1;
     });
-    return Object.keys(map).map(k => ({ date: k, count: map[k] }));
+    return Object.keys(map).sort().map(k => ({ date: k, count: map[k] }));
   };
 
   return (
@@ -44,7 +45,7 @@ export default function AdminCharts() {
         <Row>
           <Col md={5}>
             <NeonCard className="p-3">
-              <h5 className="neon-title">Status Breakdown</h5>
+              <h5 className="neon-title">Status Breakdown — Latest 100 Issues</h5>
               <ResponsiveContainer width="100%" height={300}>
                 <PieChart>
                   <Pie
@@ -67,7 +68,7 @@ export default function AdminCharts() {
 
           <Col md={7}>
             <NeonCard className="p-3">
-              <h5 className="neon-title">Issues Per Month</h5>
+              <h5 className="neon-title">Reported Per Month — Latest 100 Issues</h5>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={timeline()}>
                   <XAxis dataKey="date" />
@@ -84,3 +85,4 @@ export default function AdminCharts() {
     </>
   );
 }
+

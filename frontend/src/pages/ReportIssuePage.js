@@ -1,145 +1,83 @@
-import React, { useState } from "react";
-import { Container, Form, Button, Card } from "react-bootstrap";
+import React, { useEffect, useState } from "react";
+import { Container, Form, Button, Card, Row, Col } from "react-bootstrap";
 import TopNav from "../components/TopNav";
 import MapPicker from "../components/MapPicker";
 import { toast } from "react-toastify";
 import { uploadFileApi, createIssueApi } from "../services/api";
 import { useNavigate } from "react-router-dom";
+import { categories, severities, label, apiError } from "../utils/issues";
 
 export default function ReportIssuePage() {
   const nav = useNavigate();
-
-  const [form, setForm] = useState({
-    title: "",
-    description: "",
-    category: "Sanitation",
-    severity: "Medium",
-    suggestedAction: "",
-  });
-
+  const [form, setForm] = useState({ title: "", description: "", category: "SANITATION", severity: "MEDIUM", suggestedAction: "", location: "" });
   const [coords, setCoords] = useState({ lat: null, lng: null });
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const choose = (e) => {
-    const f = e.target.files[0];
-    setFile(f);
-    setPreview(URL.createObjectURL(f));
+  useEffect(() => {
+    const url = file ? URL.createObjectURL(file) : null;
+    setPreview(url);
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [file]);
+
+  const field = name => e => setForm(previous => ({ ...previous, [name]: e.target.value }));
+  const submit = async e => {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      let imagePath = null;
+      if (file) imagePath = (await uploadFileApi(file)).data;
+      const response = await createIssueApi({
+        ...form, latitude: coords.lat, longitude: coords.lng, imagePath,
+      });
+      toast.success("Issue reported successfully");
+      nav("/issues/" + response.data.id);
+    } catch (error) {
+      toast.error(apiError(error, "Failed to report issue"));
+    } finally { setSubmitting(false); }
   };
-  const submit = async (e) => { 
-  e.preventDefault();
 
-  try {
-    let imagePath = null;
-    if (file) {
-      const upload = await uploadFileApi(file);
-      imagePath = upload.data;
-    }
-
-    await createIssueApi({
-      title: form.title,
-      description: `[${form.category} | ${form.severity}]\nSuggested Action: ${form.suggestedAction}\n\n${form.description}`,
-      imagePath,
-      location: coords.lat && coords.lng ? `${coords.lat}, ${coords.lng}` : "",
-    });
-
-    toast.success("Issue reported successfully!");
-    nav("/dashboard");
-
-  } catch (err) {
-    console.error("Report issue error", err);
-    toast.error("Failed to report issue");
-  }
-};
-
-
-
-  return (
-    <>
-      <TopNav />
-
-      <Container className="mt-5 d-flex justify-content-center">
-        <Card className="p-4 neon-card" style={{ width: 440 }}>
-          <h4 className="neon-title mb-3">Report Issue</h4>
-
-          <Form onSubmit={submit}>
-            <Form.Control
-              className="mb-2"
-              placeholder="Title"
-              value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              required
-            />
-
-            <Form.Control
-              as="textarea"
-              rows={4}
-              className="mb-2"
-              placeholder="Description"
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              required
-            />
-
-            <div className="d-flex gap-2 mb-2">
-              <Form.Select
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-              >
-                <option>Sanitation</option>
-                <option>Road Safety</option>
-                <option>Environmental Hazard</option>
-                <option>Public Infrastructure</option>
-              </Form.Select>
-
-              <Form.Select
-                value={form.severity}
-                onChange={(e) => setForm({ ...form, severity: e.target.value })}
-              >
-                <option>Low</option>
-                <option>Medium</option>
-                <option>High</option>
-                <option>Critical</option>
-              </Form.Select>
-            </div>
-
-            <Form.Control
-              className="mb-2"
-              placeholder="Suggested Action"
-              value={form.suggestedAction}
-              onChange={(e) =>
-                setForm({ ...form, suggestedAction: e.target.value })
-              }
-            />
-
-            <Form.Control
-              className="mb-3"
-              type="file"
-              accept="image/*"
-              onChange={choose}
-            />
-
-            {preview && (
-              <img
-                src={preview}
-                style={{ maxWidth: "100%", borderRadius: 8 }}
-                className="mb-3"
-              />
-            )}
-
-            <MapPicker
-              lat={coords.lat}
-              lng={coords.lng}
-              onChange={(p) => setCoords({ lat: p.lat, lng: p.lng })}
-            />
-
-            <Button type="submit" variant="warning" className="w-100 mt-3">
-              Submit Issue
-            </Button>
-          </Form>
-        </Card>
-      </Container>
-    </>
-  );
+  return <>
+    <TopNav />
+    <Container className="my-4">
+      <Card className="neon-card p-4 mx-auto" style={{ maxWidth: 660 }}>
+        <h3 className="neon-title">Report Issue</h3>
+        <Form onSubmit={submit}>
+          <Form.Group className="mb-3"><Form.Label>Title</Form.Label>
+            <Form.Control required maxLength={255} value={form.title} onChange={field("title")} />
+          </Form.Group>
+          <Form.Group className="mb-3"><Form.Label>Description</Form.Label>
+            <Form.Control as="textarea" rows={4} required maxLength={5000} value={form.description} onChange={field("description")} />
+          </Form.Group>
+          <Row className="mb-3">
+            <Col><Form.Label>Category</Form.Label><Form.Select value={form.category} onChange={field("category")}>
+              {categories.map(c => <option key={c} value={c}>{label(c)}</option>)}
+            </Form.Select></Col>
+            <Col><Form.Label>Severity</Form.Label><Form.Select value={form.severity} onChange={field("severity")}>
+              {severities.map(s => <option key={s} value={s}>{label(s)}</option>)}
+            </Form.Select></Col>
+          </Row>
+          <Form.Group className="mb-3"><Form.Label>Suggested action (optional)</Form.Label>
+            <Form.Control maxLength={1000} value={form.suggestedAction} onChange={field("suggestedAction")} />
+          </Form.Group>
+          <Form.Group className="mb-3"><Form.Label>Location description (optional)</Form.Label>
+            <Form.Control maxLength={255} value={form.location} onChange={field("location")} placeholder="Street or landmark" />
+          </Form.Group>
+          <Form.Group className="mb-3"><Form.Label>Photo (optional)</Form.Label>
+            <Form.Control type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} />
+          </Form.Group>
+          {preview && <img src={preview} alt="Selected issue" className="mb-3" style={{maxWidth: "100%", maxHeight: 240, objectFit: "contain"}} />}
+          <Form.Label>Click the map to pin the location (optional)</Form.Label>
+          <MapPicker lat={coords.lat} lng={coords.lng} onChange={setCoords} />
+          {coords.lat != null && <div className="d-flex align-items-center justify-content-between mt-2">
+            <small>{coords.lat.toFixed(5)}, {coords.lng.toFixed(5)}</small>
+            <Button type="button" variant="outline-light" size="sm" onClick={() => setCoords({lat: null, lng: null})}>Clear pin</Button>
+          </div>}
+          <Button type="submit" variant="warning" disabled={submitting} className="w-100 mt-3">{submitting ? "Submitting..." : "Submit Issue"}</Button>
+        </Form>
+      </Card>
+    </Container>
+  </>;
 }
-
