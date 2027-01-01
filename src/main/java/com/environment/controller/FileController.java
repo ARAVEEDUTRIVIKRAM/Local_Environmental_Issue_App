@@ -1,62 +1,37 @@
 package com.environment.controller;
 
+import com.environment.service.FileStorageService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
-
-
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
-import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.UrlResource;
-
-import java.io.*;
-import java.nio.file.*;
-import java.util.UUID;
+import java.io.IOException;
 
 @RestController
-@RequestMapping("/api/files")
+@RequiredArgsConstructor
 public class FileController {
+    private final FileStorageService files;
 
-    @Value("${uploads.dir:uploads}")
-    private String uploadsDir;
-
-    @PostMapping("/upload")
-    public ResponseEntity<?> upload(@RequestParam("file") MultipartFile file) throws IOException {
-        if (file.isEmpty()) return ResponseEntity.badRequest().body("File is empty");
-
-        String ext = StringUtils.getFilenameExtension(file.getOriginalFilename());
-        String name = UUID.randomUUID().toString() + (ext != null ? "." + ext : "");
-
-        Path target = Paths.get(uploadsDir).toAbsolutePath().normalize().resolve(name);
-        Files.createDirectories(target.getParent());
-
-        try (InputStream in = file.getInputStream()) {
-            Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING);
-        }
-
-        // URL that frontend will store
-        String url = "/uploads/" + name;
-        return ResponseEntity.ok(url);
+    @PostMapping({"/api/files/upload", "/api/upload"})
+    public ResponseEntity<String> upload(@RequestParam("file") MultipartFile file) throws IOException {
+        return ResponseEntity.ok(files.saveFile(file));
     }
-
-    @GetMapping("/download/{filename:.+}")
+    @GetMapping("/uploads/{filename:.+}")
+    public ResponseEntity<Resource> view(@PathVariable String filename) throws IOException {
+        return image(filename, false);
+    }
+    @GetMapping("/api/files/download/{filename:.+}")
     public ResponseEntity<Resource> download(@PathVariable String filename) throws IOException {
-        Path file = Paths.get(uploadsDir).resolve(filename).normalize();
-        if (!Files.exists(file)) {
-            return ResponseEntity.notFound().build();
-        }
-
-        Resource resource = new UrlResource(file.toUri());
-        String contentType = Files.probeContentType(file);
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(
-                        contentType != null ? contentType : "application/octet-stream"
-                ))
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"" + file.getFileName().toString() + "\"")
-                .body(resource);
+        return image(filename, true);
+    }
+    private ResponseEntity<Resource> image(String filename, boolean attachment) throws IOException {
+        var image = files.load(filename);
+        ContentDisposition disposition = (attachment ? ContentDisposition.attachment()
+                : ContentDisposition.inline()).filename(filename).build();
+        return ResponseEntity.ok().contentType(image.mediaType())
+                .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .body(image.resource());
     }
 }

@@ -13,11 +13,17 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> uploadSize(MaxUploadSizeExceededException e) {
+        return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(Map.of("message", "Image exceeds 5 MB"));
+    }
 
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<?> requestStatus(ResponseStatusException e) {
@@ -75,4 +81,3 @@ public class GlobalExceptionHandler {
                 .body(Map.of("message", "An unexpected server error occurred."));
     }
 }
-

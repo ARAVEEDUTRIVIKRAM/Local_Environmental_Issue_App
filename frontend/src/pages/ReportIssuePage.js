@@ -65,8 +65,8 @@ export default function ReportIssuePage() {
           <Form.Group className="mb-3"><Form.Label>Location description (optional)</Form.Label>
             <Form.Control maxLength={255} value={form.location} onChange={field("location")} placeholder="Street or landmark" />
           </Form.Group>
-          <Form.Group className="mb-3"><Form.Label>Photo (optional)</Form.Label>
-            <Form.Control type="file" accept="image/*" onChange={e => setFile(e.target.files?.[0] || null)} />
+          <Form.Group className="mb-3"><Form.Label>JPEG or PNG photo (optional, max 5 MB)</Form.Label>
+            <Form.Control type="file" accept="image/jpeg,image/png" onChange={e => setFile(e.target.files?.[0] || null)} />
           </Form.Group>
           {preview && <img src={preview} alt="Selected issue" className="mb-3" style={{maxWidth: "100%", maxHeight: 240, objectFit: "contain"}} />}
           <Form.Label>Click the map to pin the location (optional)</Form.Label>

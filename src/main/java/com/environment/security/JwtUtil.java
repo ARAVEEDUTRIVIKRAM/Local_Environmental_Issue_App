@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
+import java.nio.charset.StandardCharsets;
+import jakarta.annotation.PostConstruct;
 import java.security.Key;
 
 @Component
@@ -19,7 +21,13 @@ public class JwtUtil {
     private long jwtExpirationMs;
 
     private Key key() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes());
+        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    @PostConstruct
+    void validateConfiguration() {
+        key();
+        if (jwtExpirationMs <= 0) throw new IllegalStateException("JWT expiration must be positive");
     }
 
     public String generateToken(String username) {
@@ -51,4 +59,3 @@ public class JwtUtil {
         }
     }
 }
-
