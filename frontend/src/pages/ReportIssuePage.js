@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Container, Form, Button, Card, Row, Col } from "react-bootstrap";
 import TopNav from "../components/TopNav";
 import MapPicker from "../components/MapPicker";
+import IssueAiAssistant from "../components/IssueAiAssistant";
 import { toast } from "react-toastify";
 import { uploadFileApi, createIssueApi } from "../services/api";
 import { useNavigate } from "react-router-dom";
@@ -51,6 +52,10 @@ export default function ReportIssuePage() {
           <Form.Group className="mb-3"><Form.Label>Description</Form.Label>
             <Form.Control as="textarea" rows={4} required maxLength={5000} value={form.description} onChange={field("description")} />
           </Form.Group>
+          <IssueAiAssistant title={form.title} description={form.description}
+            onApply={({ category, severity, suggestedAction }) => setForm(previous => ({
+              ...previous, category, severity, suggestedAction,
+            }))} />
           <Row className="mb-3">
             <Col><Form.Label>Category</Form.Label><Form.Select value={form.category} onChange={field("category")}>
               {categories.map(c => <option key={c} value={c}>{label(c)}</option>)}

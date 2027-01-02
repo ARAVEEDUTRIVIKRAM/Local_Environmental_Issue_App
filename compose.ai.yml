@@ -1,0 +1,17 @@
+# Optional overlay for the existing local stack. No Ollama ports exposed.
+services:
+  ollama:
+    image: ollama/ollama:0.12.11
+    environment:
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_MAX_LOADED_MODELS: "1"
+    volumes:
+      - local_ollama:/root/.ollama
+  backend:
+    environment:
+      APP_AI_ENABLED: "true"
+      SPRING_AI_MODEL_CHAT: ollama
+      SPRING_AI_MODEL_EMBEDDING: ollama
+      OLLAMA_BASE_URL: http://ollama:11434
+volumes:
+  local_ollama:

@@ -1,10 +1,14 @@
-import React from "react";
+import React, { useContext } from "react";
+import { AuthContext } from "../context/AuthContext";
 import TopNav from "../components/TopNav";
 import { Container, Button } from "react-bootstrap";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 
 export default function Dashboard() {
   const nav = useNavigate();
+  const { user } = useContext(AuthContext);
+  if (user?.role === "ADMIN") return <Navigate to="/admin" replace />;
+  if (user?.role === "OFFICIAL") return <Navigate to="/official" replace />;
 
   return (
     <>
