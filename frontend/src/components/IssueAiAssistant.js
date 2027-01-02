@@ -26,7 +26,7 @@ export default function IssueAiAssistant({ title, description, onApply }) {
     setResult(null);
     setError("");
     try {
-      const { data } = await api.post("/api/issues/ai/" + kind, { title, description }, { timeout: 110000 });
+      const { data } = await api.post("/api/issues/ai/" + kind, { title, description }, { timeout: 190000 });
       setResult({ key: reportKey, kind, data });
     } catch (e) {
       setError(apiError(e, "AI assistance is unavailable or timed out. Continue manually."));
@@ -48,7 +48,7 @@ export default function IssueAiAssistant({ title, description, onApply }) {
       </Button>
     </div>
     {busy && <p role="status" className="small mt-2 mb-0">
-      <Spinner size="sm" className="me-2" />Analyzing report… The first request may take a minute or longer. You can still submit manually.
+      <Spinner size="sm" className="me-2" />Analyzing report… The first request can take several minutes on a CPU. You can still submit manually.
     </p>}
     {error && <Alert variant="warning" className="mt-2 mb-0">{error}</Alert>}
     {result && !current && <p className="small mt-2 mb-0">Report text changed. Run the AI check again for current suggestions.</p>}

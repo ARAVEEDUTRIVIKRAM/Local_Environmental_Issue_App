@@ -22,13 +22,13 @@ The service is read-only with respect to stored issues. Suggestions never overwr
 
 ## Local use (Windows CMD)
 
-After Stage 4 local deployment is working, from the project root:
+After the normal local deployment is working, from the project root:
 
 ```cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\start-ai.ps1
 ```
 
-This uses the same Compose project, database and uploads volumes. The new Ollama model volume is separate. The image and models require several gigabytes of disk space and memory; CPU inference may take time. The script downloads both models once, then reuses the local model cache.
+This uses the same Compose project, database and uploads volumes. The new Ollama model volume is separate. The image and models require several gigabytes of disk space and memory; CPU inference may take time. A cold model load took about 75 seconds on one local test machine; the backend read timeout defaults to 180 seconds and the AI request in the UI allows 190 seconds. These are waiting limits, not speed guarantees. Only one model is kept loaded, so switching between chat and embeddings can cause another cold load. The script downloads both models once, then reuses the local model cache.
 
 Run frontend as before:
 

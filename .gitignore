@@ -51,5 +51,6 @@ Thumbs.db
 # Track Flyway migration source files (not database dumps).
 !src/main/resources/db/migration/*.sql
 
-# Private environment files for isolated local testing
-.env.local
+# Private configuration and local audit output
+.env.*
+/audit/
